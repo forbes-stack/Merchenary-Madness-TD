@@ -91,8 +91,11 @@ class InfoTracker {
   // Payout once every enemy of a wave has been killed or has escaped (see BALANCE)
   waveCleared(round) {
     if (this.isGameOver) return;
-    this.addCurrency(BALANCE.waveClearBase + BALANCE.waveClearPerRound * (round || 1));
+    const bonus = BALANCE.waveClearBase + BALANCE.waveClearPerRound * (round || 1);
+    this.addCurrency(bonus);
     sfx.play('waveCleared');
+    // big enough to notice: centered over the map, in gold
+    effects.floatText(700, 260, `Round ${round || 1} cleared!  +$${bonus}`, [255, 215, 0]);
   }
 
   // Round shown on the HUD: the current wave, or wave 1 before the first one starts

@@ -7,8 +7,8 @@ const BALANCE = {
   startGold: 150,
   startHealth: 100,
   healthLostPerEscape: 10,   // every enemy type that reaches the end of the trail
-  waveClearBase: 20,         // wave-clear payout = base + perRound x round
-  waveClearPerRound: 3,
+  waveClearBase: 25,         // round-clear bonus = base + perRound x round ($30, $35, $40...)
+  waveClearPerRound: 5,
 
   // --- Wave size ---
   // Bandits and Runners: `start` enemies in `firstRound`, then each later round adds

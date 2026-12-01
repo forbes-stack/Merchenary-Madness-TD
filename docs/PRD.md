@@ -55,7 +55,7 @@
 |---|---|---|---|
 | F-1.3.1 | The player starts with 150 gold and 100 health. | Done | Raised from 125 after playtesting (round 5 was too hard). Set in `BALANCE` (see 1.5.2). |
 | F-1.3.2 | Killing an enemy awards gold. | Done | See the Gold reward column in 1.5.1 |
-| F-1.3.3 | Clearing a wave awards a payout. | Done | +$20 + $3 × round (round 1 = $23, round 10 = $50) once every enemy in that wave has been killed or has escaped. Overlapping waves are tracked separately. No payout after game over. |
+| F-1.3.3 | Clearing a wave awards a payout. | Done | **$25 + $5 × round** (round 1 = $30, round 5 = $50, round 10 = $75) once every enemy in that wave has been killed or has escaped, shown as a gold "Round n cleared! +$N" popup over the map with a jingle. Set by `waveClearBase` / `waveClearPerRound` in `BALANCE`. Overlapping waves are tracked separately. No payout after game over. |
 | F-1.3.4 | An enemy reaching the end of the path costs the player health. | Done | −10 health per enemy, for every enemy type |
 | F-1.3.5 | Purchases fail if the player can't afford them. | Done | Tower placement, upgrades, and tower slots are all rejected without charging |
 | F-1.3.6 | Tower slots limit how many towers can be on the map. | Done | The player starts with **5 slots**. The **+1 Tower Slot** button (palette strip, right of the towers) buys one more: $10 for the first, then 50% more each time ($15, $23, $34, $51, $76, $114, ...). Any tower type can use any slot; selling a tower frees its slot; Restart resets to 5 slots and a $10 fee. The HUD shows **Towers: n / max** (red at the cap); at the cap the palette grays out and dragging shows "Tower limit reached!". |
@@ -106,7 +106,7 @@ Speed is in pixels per frame.
 | Doc (regen) | 200 | 0.8 | 8 | Round 11 |
 | Ironclad (armored) | 300 | 0.7 | 12 | Round 14 |
 
-**Economy (rebalanced after playtesting):** start with $150; towers $25–$85; upgrades: damage $120 / $360 / $600, rate $100 / $200 / $500; bounties above; wave clear $20 + $3 × round. If every enemy is killed, income per wave is about $38 (round 1), $70 (2), $92 (3), $134 (4), $184 (5), and $622 (10), so early on the player can afford roughly one new tower or upgrade per wave.
+**Economy (rebalanced after playtesting):** start with $150; towers $25–$85; upgrades: damage $120 / $360 / $600, rate $100 / $200 / $500; bounties above; round clear $25 + $5 × round. If every enemy is killed, income per wave is about $45 (round 1), $79 (2), $103 (3), $147 (4), $199 (5), and $647 (10).
 
 Special abilities:
 
