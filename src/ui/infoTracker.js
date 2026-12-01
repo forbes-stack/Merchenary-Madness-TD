@@ -1,7 +1,6 @@
 // infoTracker.js
 class InfoTracker {
   static START_SLOTS = 5;     // towers allowed on the map at the start
-  static FIRST_SLOT_FEE = 10; // price of the first extra slot; each one after costs 50% more
 
   /**
    * @param {number} startHealth Initial health for the user.
@@ -31,9 +30,9 @@ class InfoTracker {
     this.slotsBought = 0;
   }
 
-  // Price of the next extra tower slot: $10, then 50% more each time ($15, $23, $34, ...)
+  // Price of the next extra tower slot (BALANCE.firstSlotFee, growing by slotFeeGrowth each time)
   nextSlotFee() {
-    return Math.round(InfoTracker.FIRST_SLOT_FEE * Math.pow(1.5, this.slotsBought));
+    return Math.round(BALANCE.firstSlotFee * Math.pow(BALANCE.slotFeeGrowth, this.slotsBought));
   }
 
   // Buy one more tower slot; returns true if it could be afforded

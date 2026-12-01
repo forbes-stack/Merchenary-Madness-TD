@@ -16,7 +16,6 @@ function howToPlayPreload() {
   load('tank', 'enemies/brute.png')
   load('dynamite', 'enemies/dynamite.png')
   load('ghost', 'enemies/ghost.png')
-  load('doc', 'enemies/doc.png')
   load('ironclad', 'enemies/ironclad.png')
 }
 
@@ -41,7 +40,6 @@ const HOW_TO_OUTLAWS = [
   ['fast', 216, 172, 72, 148, 'Runner', 'Fast'],
   ['dynamite', 10, 0, 100, 190, 'Dynamite', 'Splits + stuns'],
   ['ghost', 10, 0, 100, 190, 'Ghost', 'Camo'],
-  ['doc', 10, 0, 100, 190, 'Doc', 'Heals'],
   ['ironclad', 10, 0, 100, 190, 'Ironclad', 'Cannons only'],
 ];
 
@@ -102,7 +100,7 @@ function howToPlayDraw() {
 
   // Outlaws
   HOW_TO_OUTLAWS.forEach(([key, sx, sy, sw, sh, name, ability], i) => {
-    const x = 70 + i * 93
+    const x = 350 + (i - (HOW_TO_OUTLAWS.length - 1) / 2) * 100 // centered row
     const drawH = 82
     const drawW = drawH * sw / sh
     imageMode(CENTER)

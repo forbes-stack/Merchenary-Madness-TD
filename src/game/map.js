@@ -46,7 +46,6 @@ let basicEnemyImg;
 let tankEnemyImg;
 let dynamiteEnemyImg;
 let ghostEnemyImg;
-let docEnemyImg;
 let ironcladEnemyImg;
 
 
@@ -93,7 +92,6 @@ function mapPreload(onDone) {
   //Special enemies (standard grid sheets, see src/enemies/gridEnemy.js)
   dynamiteEnemyImg = load("assets/enemies/dynamite.png");
   ghostEnemyImg = load("assets/enemies/ghost.png");
-  docEnemyImg = load("assets/enemies/doc.png");
   ironcladEnemyImg = load("assets/enemies/ironclad.png");
 }
 
