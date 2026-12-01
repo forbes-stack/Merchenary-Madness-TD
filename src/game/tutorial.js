@@ -5,6 +5,14 @@
 
 class Tutorial {
   static STEPS = ["place", "start", "select", "upgrade", "slots"];
+  // Panel title for each step: "Step n of 5: <what to do>"
+  static STEP_TITLES = {
+    place: "Place a tower",
+    start: "Start the wave",
+    select: "Open the tower menu",
+    upgrade: "Buy an upgrade",
+    slots: "Tower slots",
+  };
 
   constructor() {
     this.step = gameSettings.tutorialDone ? null : "offer";
@@ -36,8 +44,11 @@ class Tutorial {
     if (this.step === "place" && ui.placedTowers.length > 0) this.step = "start";
     else if (this.step === "start" && info.round >= 1) this.step = "select";
     else if (this.step === "select" && ui.selectedTower) this.step = "upgrade";
-    else if (this.step === "upgrade" && ui.placedTowers.some(t => t.level > 0)) this.step = "slots";
-    // "slots" only explains, so it moves on with its Next button (see draw)
+    else if (this.step === "upgrade" && ui.placedTowers.some(t => t.level > 0)) {
+      this.step = "slots";
+      this.slotsAtStart = info.slotsBought; // slots bought earlier (e.g. in step 2) don't count
+    }
+    else if (this.step === "slots" && info.slotsBought > (this.slotsAtStart || 0)) this.step = "done";
   }
 
   /** Returns true if the click hit a tutorial button. */
@@ -56,26 +67,45 @@ class Tutorial {
     if (!this.active) return;
 
     const n = Tutorial.STEPS.indexOf(this.step) + 1;
-    let title = n > 0 ? `Tutorial — step ${n} of ${Tutorial.STEPS.length}` : "Tutorial";
+    let title = n > 0 ? `Step ${n} of ${Tutorial.STEPS.length}: ${Tutorial.STEP_TITLES[this.step]}` : "Tutorial";
     let message = "";
 
     if (this.step === "offer") {
-      message = "Welcome, partner! Want a quick walkthrough of your first round?";
+      message = "Welcome to town, partner! Want a quick walkthrough of your first round?";
     } else if (this.step === "place") {
-      message = "Drag a Cowboy from the bottom bar onto open ground beside the trail.";
+      message = "Drag the Cowboy from the bottom bar onto open ground near the trail. The gold ring marks a good spot.";
       const slot = ui.paletteSlots[0];
       this.drawArrow(slot.x, slot.y - 55, "down");
       this.drawRing(290, 400);
     } else if (this.step === "start") {
-      message = "Nice shot! Now press Start Wave to send in the outlaws.";
+      // Nudge the player to spend their gold before the first wave
+      const gold = info.currency;
+      const cheapest = Math.min(...ui.towerTypes.map(t => t.cost));
+      const atCap = ui.atTowerCap(info);
+      const canBuyTower = !atCap && gold >= cheapest;
+      const canBuySlot = atCap && gold >= info.nextSlotFee() + cheapest;
       const sw = TOP_CONTROLS.startWave;
-      this.drawArrow(sw.x + sw.w / 2, sw.y + sw.h + 4, "up");
+      if (canBuyTower) {
+        message = `Your tower is in position, and you have $${gold} left. Put it to work: drag more towers ` +
+          `onto the trail, then click Start Wave (top right) to send in the outlaws.`;
+        const slot = ui.paletteSlots[0];
+        this.drawArrow(slot.x, slot.y - 55, "down");
+      } else if (canBuySlot) {
+        message = `You have $${gold} left but no free slots. Click +1 Tower Slot to make room for another tower, ` +
+          `or click Start Wave (top right) to send in the outlaws.`;
+        const b = ui.buySlotButton;
+        this.drawArrow(b.x, b.y - b.h / 2 - 4, "down");
+      } else {
+        const towers = ui.placedTowers.length === 1 ? "Your tower is" : "Your towers are";
+        message = `${towers} in position. Click Start Wave (top right) to send in the outlaws.`;
+        this.drawArrow(sw.x + sw.w / 2, sw.y + sw.h + 4, "up");
+      }
     } else if (this.step === "select") {
-      message = "Click your tower to open its menu.";
+      message = "The outlaws are on their way. Click your tower to open its menu.";
       const t = ui.placedTowers[0];
       if (t) this.drawArrow(t.x, t.y - 30, "down");
     } else if (this.step === "upgrade") {
-      message = "Buy an upgrade from the menu. Buying one path locks the other. Short on gold? Take out some outlaws first.";
+      message = "Click ⚔ to upgrade damage or ⏱ to upgrade fire rate. Choosing one path locks the other. Short on gold? Let your tower take out a few outlaws first.";
       // point at an upgrade the player can afford, if there is one
       const options = ui.selectedTower ? ui.upgradeManager.getUpgradeOptions(ui.selectedTower) : {};
       const affordable = ["rate", "damage"].find(type => options[type] && options[type].cost <= info.currency);
@@ -84,13 +114,15 @@ class Tutorial {
       if (b) this.drawArrow(b.x - 4, b.y + b.h / 2, "right");
       else if (ui.placedTowers[0]) this.drawArrow(ui.placedTowers[0].x, ui.placedTowers[0].y - 30, "down");
     } else if (this.step === "slots") {
-      message = `Each tower takes a slot: you start with ${InfoTracker.START_SLOTS} (Towers: n / max, bottom right). ` +
-        `Need more? Buy +1 Tower Slot here: $${info.nextSlotFee()}, then 50% more each time. Selling a tower frees its slot.`;
+      message = `Every tower uses a slot, and you start with ${InfoTracker.START_SLOTS} ` +
+        `(Towers: ${ui.placedTowers.length} / ${info.towerSlots}, bottom right). Click +1 Tower Slot to buy another ` +
+        `for $${info.nextSlotFee()}; each one after costs ${Math.round((BALANCE.slotFeeGrowth - 1) * 100)}% more. ` +
+        (info.currency < info.nextSlotFee() ? "Short on gold? Take out a few outlaws first." : "Selling a tower frees its slot.");
       const b = ui.buySlotButton;
       this.drawArrow(b.x, b.y - b.h / 2 - 4, "down");
     } else if (this.step === "done") {
       title = "Tutorial complete";
-      message = "You're ready! Hold the town as long as you can. See How to Play on the title screen for every tower and outlaw.";
+      message = "That's the basics! Hold the town as long as you can. How to Play on the title screen covers every tower and outlaw.";
     }
 
     // Panel along the top of the map
@@ -119,8 +151,6 @@ class Tutorial {
     if (this.step === "offer") {
       this.drawButton(px + pw - 250, py + ph - 38, 110, 30, "Show me", () => { this.step = "place"; });
       this.drawButton(px + pw - 128, py + ph - 38, 110, 30, "Skip", () => this.finish());
-    } else if (this.step === "slots") {
-      this.drawButton(px + pw - 128, py + ph - 38, 110, 30, "Next", () => { this.step = "done"; });
     } else if (this.step === "done") {
       this.drawButton(px + pw - 128, py + ph - 38, 110, 30, "Got it!", () => this.finish());
     } else {

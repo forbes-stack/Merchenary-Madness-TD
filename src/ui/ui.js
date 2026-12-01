@@ -122,14 +122,18 @@ class UI {
     return baseCost + extra;
   }
 
+  /** What selling a tower returns: BALANCE.sellRefund of everything spent on it. */
+  sellValue(tower) {
+    return Math.floor(this.getTowerTotalInvestedCost(tower) * BALANCE.sellRefund);
+  }
+
   /**
-   * Sell the currently selected tower for half its total invested value.
+   * Sell the currently selected tower (see sellValue).
    */
   sellSelectedTower(info) {
     if (!this.selectedTower || !info) return;
 
-    const totalCost = this.getTowerTotalInvestedCost(this.selectedTower);
-    const refund = Math.floor(totalCost / 2);
+    const refund = this.sellValue(this.selectedTower);
 
     if (refund > 0 && typeof info.addCurrency === "function") {
       info.addCurrency(refund);
@@ -220,7 +224,7 @@ class UI {
         hover: `Locked: this tower is on the ${t.upgradePath} path` };
     };
 
-    const sellPrice = Math.floor(this.getTowerTotalInvestedCost(t) / 2);
+    const sellPrice = this.sellValue(t);
     const buttons = [
       upgradeButton("damage", "⚔", place(0)),
       upgradeButton("rate", "⏱", place(1)),
@@ -488,7 +492,7 @@ class UI {
     fill(230);
     textStyle(NORMAL);
     textSize(13);
-    text(`next one +50%`, b.x, b.y + 31);
+    text(`next one +${Math.round((BALANCE.slotFeeGrowth - 1) * 100)}%`, b.x, b.y + 31);
     pop();
   }
 

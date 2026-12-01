@@ -31,7 +31,7 @@ let showSplash = !IS_DESKTOP_APP;
 
     //each js script for map.js (order matters: base classes before subclasses)
 let sources = ['src/enemies/enemy.js','src/enemies/basicEnemy.js', 'src/enemies/fastEnemy.js', 'src/enemies/tankEnemy.js',
-                'src/enemies/gridEnemy.js', 'src/enemies/dynamiteEnemy.js', 'src/enemies/ghostEnemy.js', 'src/enemies/docEnemy.js', 'src/enemies/ironcladEnemy.js',
+                'src/enemies/gridEnemy.js', 'src/enemies/dynamiteEnemy.js', 'src/enemies/ghostEnemy.js', 'src/enemies/ironcladEnemy.js',
                 'src/towers/tower.js','src/towers/gatlingTower.js', 'src/towers/cannonTower.js', 'src/towers/sniperTower.js',
                 'src/game/path.js', 'src/game/towerDragger.js','src/game/upgradeManager.js',
                 'src/ui/ui.js', 'src/ui/infoTracker.js',

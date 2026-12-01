@@ -31,7 +31,10 @@ http.createServer((req, res) => {
       res.end("not found");
       return;
     }
-    res.writeHead(200, { "Content-Type": types[path.extname(file).toLowerCase()] || "application/octet-stream" });
+    res.writeHead(200, {
+      "Content-Type": types[path.extname(file).toLowerCase()] || "application/octet-stream",
+      "Cache-Control": "no-store", // always serve the latest files while developing
+    });
     res.end(data);
   });
 }).listen(port, "127.0.0.1", () => {

@@ -15,7 +15,7 @@ No download or install, just open the link. Works on computers and tablets.
 1. Click anywhere (or press any key) to ride into town, then press **Start** on the title screen.
 2. **Drag** a mercenary from the bottom bar onto open ground. You can't place them on the trail or on top of each other. The preview turns red when you can't place there or can't afford it.
 3. Press **Start Wave** to send in the outlaws. Your mercenaries fire automatically at enemies in range.
-4. Earn gold by taking out outlaws, plus a bonus each time you clear a wave ($20 + $3 per round).
+4. Earn gold by taking out outlaws, plus a bonus each time you clear a wave ($25 + $5 per round).
 5. **Click** a placed mercenary to see its range, upgrade it, or sell it.
 6. Every outlaw that reaches the end of the trail costs you 10 health. Hit 0 and it's **Game Over**.
 
@@ -32,7 +32,7 @@ No download or install, just open the link. Works on computers and tablets.
 | Performance overlay | **F** key |
 | Restart or Quit to Title | From the pause menu or the Game Over screen |
 
-You start with **125 gold**, **100 health**, and room for **5 towers**. Need more? The **+1 Tower Slot** button in the bottom bar buys another slot: $10 for the first, then 50% more each time. Selling a tower frees its slot.
+You start with **150 gold**, **100 health**, and room for **5 towers**. Need more? The **+1 Tower Slot** button in the bottom bar buys another slot: $10 for the first, then 40% more each time. Selling a tower frees its slot.
 
 New to the game? A short guided tutorial runs during your first round, and **How to Play** on the title screen covers every tower and outlaw.
 
@@ -53,13 +53,13 @@ New to the game? A short guided tutorial runs during your first round, and **How
 
 Each mercenary has two upgrade paths with three levels each:
 
-- **Damage:** hits harder ($120 → $360 → $600)
-- **Rate:** fires faster ($100 → $200 → $500)
+- **Damage:** hits harder ($96 → $288 → $380)
+- **Rate:** fires faster ($80 → $160 → $300)
 
 Click a placed tower to open its menu: a ring of buttons around it for ⚔ damage, ⏱ rate, ◎ targeting, and $ sell. Hover a button to see what it does.
 
 Choose carefully: buying one path locks the other. Upgraded mercenaries glow around their outline: fiery red-orange for damage, electric blue for fire rate, brighter with each level.
-Selling a tower refunds **half** of everything you spent on it.
+Selling a tower refunds **75%** of everything you spent on it.
 
 ---
 
@@ -70,19 +70,17 @@ Selling a tower refunds **half** of everything you spent on it.
 | **Bandit** | Medium | Normal | 3 gold | From the first wave |
 | **Brute** | Very high | Slow | 10 gold | Round 2 |
 | **Runner** | Low | Very fast | 2 gold | Round 4 |
-| **Dynamite** | Medium | Normal | 6 gold | Round 5 |
-| **Ghost** | Low | Fast | 6 gold | Round 8 |
-| **Doc** | High | Slow | 8 gold | Round 11 |
+| **Dynamite** | Medium | Normal | 6 gold | Round 8 |
+| **Ghost** | Low | Fast | 6 gold | Round 11 |
 | **Ironclad** | Very high | Slow | 12 gold | Round 14 |
 
 **Special outlaws:**
 
-- **Dynamite** blows apart into 3 Runners when you take him out.
+- **Dynamite** blows apart into 3 Runners when you take him out, and the blast stuns nearby towers for 3 seconds.
 - **Ghost** is camouflaged. Only Snipers can see him, and so can any tower placed near a Sniper. Cannon splash passes right through him, so you need towers that can see him.
-- **Doc** patches himself up as he walks, so damage that doesn't finish him off wears away.
 - **Ironclad** wears plate armor that bullets just clink off. **Only Cannons can hurt him** (direct hits and splash), and even those lose 5 damage to the armor. Other towers will waste their shots on him.
 
-Waves grow bigger and spawn faster each round, and every 5 rounds (5, 10, 15, ...) all outlaws get tougher and quicker: +50% health and +30% speed each time.
+Waves grow bigger and spawn faster each round, and from round 7 and every 5 rounds after (7, 12, 17, ...) all outlaws get tougher and quicker: +50% health and +30% speed each time.
 
 ---
 
@@ -135,7 +133,7 @@ src/
     ui.js                Tower palette, ring upgrade menu, pause menu
     infoTracker.js       Gold / health / round HUD, tower slots
   towers/                Tower base class and the Gatling, Cannon, and Sniper towers
-  enemies/               Enemy base classes (enemy.js, gridEnemy.js) and all 7 outlaws
+  enemies/               Enemy base classes (enemy.js, gridEnemy.js) and all 6 outlaws
 assets/
   backgrounds/           Map, title, and wood-wall backdrops (title_wide / wall_wide are built by tools/)
   towers/                Tower sprites

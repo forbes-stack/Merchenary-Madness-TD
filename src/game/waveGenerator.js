@@ -9,6 +9,9 @@ const BALANCE = {
   healthLostPerEscape: 10,   // every enemy type that reaches the end of the trail
   waveClearBase: 25,         // round-clear bonus = base + perRound x round ($30, $35, $40...)
   waveClearPerRound: 5,
+  firstSlotFee: 10,          // +1 Tower Slot: first one costs this...
+  slotFeeGrowth: 1.4,        // ...and each one after costs 40% more ($10, $14, $20, $27, $38...)
+  sellRefund: 0.75,          // selling a tower returns this share of everything spent on it
 
   // --- Wave size ---
   // Bandits and Runners: `start` enemies in `firstRound`, then each later round adds
@@ -20,9 +23,8 @@ const BALANCE = {
   // 1, 2, 3, 4, 5, 6, 8, 10, 14... (k = rounds since first appearance, see tankCurve)
   brute: { firstRound: 2, multiplier: 1.5 },  // Brutes get 1.5x that curve, rounded up: 2, 3, 5, 6, 8...
   specials: [                                 // [enemy class, first round]
-    ['dynamiteEnemy', 5],
-    ['ghostEnemy', 8],
-    ['docEnemy', 11],
+    ['dynamiteEnemy', 8],
+    ['ghostEnemy', 11],
     ['ironcladEnemy', 14],
   ],
 
@@ -41,7 +43,7 @@ class WaveManager {
   static ENEMY_CLASSES() {
     return {
       basicEnemy, tankEnemy, fastEnemy,
-      dynamiteEnemy, ghostEnemy, docEnemy, ironcladEnemy,
+      dynamiteEnemy, ghostEnemy, ironcladEnemy,
     };
   }
 
