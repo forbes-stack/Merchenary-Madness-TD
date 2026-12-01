@@ -142,7 +142,7 @@ function mapSetup() {
 
   // HUD / currency / lives tracker
   // Round 0 = no wave started yet (the HUD shows it as Round 1)
-  info = new InfoTracker(100, 0);
+  info = new InfoTracker(BALANCE.startHealth, 0);
 
   // Create Pause + Start Wave buttons
   const margin = 15;
@@ -214,6 +214,7 @@ function mapDraw() {
     drawMapBackground();
     for (const t of ui.placedTowers) ui.drawTowerWithAura(t);
     if (waveManager) waveManager.draw();
+    projectiles.draw();
 
     push();
     fill(0, 0, 0, 160);
@@ -236,6 +237,7 @@ function mapDraw() {
     if (waveManager) {
       waveManager.draw();
     }
+    projectiles.draw();
     effects.draw();
 
     // HUD
@@ -266,6 +268,7 @@ function mapDraw() {
   // Update and draw enemies / waves
   waveManager.update(info);
   waveManager.draw();
+  projectiles.draw(); // shots in flight, above the enemies
 
   // Dust, floating costs, sparkles
   effects.update();
@@ -451,6 +454,7 @@ function restartGame() {
   ui.selectedTower = null;
 
   effects.clear();
+  projectiles.clear();
   tutorial.onRestart();
 
   // Clear pause state and go back to normal speed
@@ -490,4 +494,24 @@ function keyPressed() {
   if (key === 'f' || key === 'F') {
     showStats = !showStats;
   }
+}
+
+/**
+ * A Dynamite enemy was killed and exploded at (enemy.x, enemy.y): every tower whose
+ * footprint is within its stun radius is frozen for enemy.stunFrames game steps.
+ * Called by WaveManager when the Dynamite splits.
+ */
+function stunTowersInBlast(enemy) {
+  const radius = enemy.stunRadius || 0;
+  if (radius <= 0 || !ui) return;
+  effects.stunBlast(enemy.x, enemy.y, radius);
+  let hit = false;
+  for (const t of ui.placedTowers) {
+    if (!t) continue;
+    if (dist(enemy.x, enemy.y, t.x, t.y) <= radius + (t.radius || 0)) {
+      t.stun(enemy.stunFrames);
+      hit = true;
+    }
+  }
+  if (hit) sfx.play('stun');
 }

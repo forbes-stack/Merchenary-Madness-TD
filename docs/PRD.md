@@ -53,7 +53,7 @@
 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
-| F-1.3.1 | The player starts with 125 gold and 100 health. | Done | |
+| F-1.3.1 | The player starts with 150 gold and 100 health. | Done | Raised from 125 after playtesting (round 5 was too hard). Set in `BALANCE` (see 1.5.2). |
 | F-1.3.2 | Killing an enemy awards gold. | Done | See the Gold reward column in 1.5.1 |
 | F-1.3.3 | Clearing a wave awards a payout. | Done | +$20 + $3 × round (round 1 = $23, round 10 = $50) once every enemy in that wave has been killed or has escaped. Overlapping waves are tracked separately. No payout after game over. |
 | F-1.3.4 | An enemy reaching the end of the path costs the player health. | Done | −10 health per enemy, for every enemy type |
@@ -87,7 +87,7 @@ Rate is the time between shots (the game runs at 60 frames per second). Footprin
 | F-1.4.8 | Towers can be sold. | Done | Refund is 50% of the total spent (purchase plus upgrades) |
 | F-1.4.9 | Towers differ in size. | Done | Each tower has its own footprint (see table) for placement spacing and click area |
 | F-1.4.10 | The player can choose tower targeting. | Done | The tower menu has a **Target** button that cycles **First** (furthest along the path, the default), **Near** / **Far** (closest / farthest from the tower), **Strong** / **Weak** (most / least current health). Only enemies the tower can reach are considered. |
-| F-1.4.11 | Towers show visual feedback when firing. | Done | A colored tracer line and impact flash per tower type. Cannon shows its splash. |
+| F-1.4.11 | Towers show visual feedback when firing. | Done | Every shot is a visible projectile (see X-2) with an impact flash where it lands. A cannonball explodes into a fireball with smoke and a ring showing its splash reach. |
 | F-1.4.12 | Towers face the enemy they're shooting. | Done | Four-direction sprites |
 
 ### 1.5 Enemies
@@ -106,11 +106,11 @@ Speed is in pixels per frame.
 | Doc (regen) | 200 | 0.8 | 8 | Round 11 |
 | Ironclad (armored) | 300 | 0.7 | 12 | Round 14 |
 
-**Economy (rebalanced after playtesting):** start with $125; towers $25–$85; upgrades: damage $120 / $360 / $600, rate $100 / $200 / $500; bounties above; wave clear $20 + $3 × round. If every enemy is killed, income per wave is about $38 (round 1), $60 (2), $82 (3), $114 (4), $208 (5), and $701 (10), so early on the player can afford roughly one new tower or upgrade per wave.
+**Economy (rebalanced after playtesting):** start with $150; towers $25–$85; upgrades: damage $120 / $360 / $600, rate $100 / $200 / $500; bounties above; wave clear $20 + $3 × round. If every enemy is killed, income per wave is about $38 (round 1), $70 (2), $92 (3), $134 (4), $184 (5), and $622 (10), so early on the player can afford roughly one new tower or upgrade per wave.
 
 Special abilities:
 
-- **Dynamite:** when killed by a tower, bursts into 3 Fast enemies at the spot where it died. They belong to the same wave (the wave payout waits for them) and get the same stat boosts. No split if it escapes.
+- **Dynamite:** when killed by a tower, bursts into 3 Fast enemies at the spot where it died, and the blast stuns nearby towers (see X-1). They belong to the same wave (the wave payout waits for them) and get the same stat boosts. No split if it escapes.
 - **Ghost:** camo. Only Snipers, and any tower within 150 px of a Sniper (spotter range), can target it. Cannon splash does **not** hit it; only direct hits from towers that can see it. Drawn semi-transparent.
 - **Doc:** heals 10 health per second (per game step, so faster at 2×), up to its max. Heals only itself.
 - **Ironclad:** only **Cannons** can hurt it, with direct hits or splash. Its armor still takes 5 off every Cannon hit, minimum 1 (direct 30 → 25, splash 10 → 5). Cowboys, Gatlings, and Snipers still target and shoot it, but their shots do nothing: a metal "clink" plays and an occasional "IMMUNE" popup shows, so Ironclads also waste other towers' fire.
@@ -119,16 +119,17 @@ The four special enemies use the standard sprite grid (`src/enemies/gridEnemy.js
 
 #### 1.5.2 Wave generation (as implemented)
 
-The formulas below use a **difficulty round** `d = round + 1`, so wave 1 uses the d = 2 recipe. This keeps the original game balance from when the first wave was labeled Round 2.
+Every tunable number lives in the **`BALANCE` block at the top of `src/game/waveGenerator.js`**: starting gold and health, health lost per escape, the wave-clear payout, enemy counts and growth, unlock rounds, spawn pace, and stat boosts. Change a number there and reload to playtest it. All rounds are HUD rounds (the first wave is Round 1).
 
-
-- **Basic count:** `2 + 3 × (d − 1)` through d = 5, then `17 + 10 × (d − 5)`.
-- **Tank (Brute) count:** 1.5× the Tank curve, rounded up: `ceil(1.5 × curve)` where curve is `d − 2` for d = 3–5, then `3 + floor(1.5^(d − 5))`. Per HUD round: R2 2, R3 3, R4 5, R5 6, R6 8, R7 9, R8 12, R9 15, R10 21. Set by `WaveManager.BRUTE_MULTIPLIER`.
-- **Fast count:** 5 at d = 5, then `5 + 15 × (d − 5)`.
-- **Special enemy counts:** unlocked by the **HUD round**, one new type every 3 rounds from round 5, weakest first: Dynamite 5, Ghost 8, Doc 11, Ironclad 14. Once unlocked, each follows the Tank's curve with `k = round − unlock + 1`: `k` for k ≤ 3, then `3 + floor(1.5^(k − 3))` (1, 2, 3, 4, 5, 6, 8, 10, 14…). These numbers are a starting point for playtesting.
+- **Bandit (Basic) count:** 5 in round 1, then +3 per round through round 4, +5 per round through round 8, and +10 per round after that (5, 8, 11, 14, 19, 24, 29, 34, 44, 54...).
+- **Runner (Fast) count:** from round 4: 5, then +5 per round through round 8, and +15 per round after that (5, 10, 15, 20, 25, 40, 55...).
+- **Brute (Tank) count:** from round 2, 1.5× the Tank curve, rounded up: R2 2, R3 3, R4 5, R5 6, R6 8, R7 9, R8 12, R9 15, R10 21.
+- **Special enemy counts:** Dynamite from round 5, Ghost 8, Doc 11, Ironclad 14. Each follows the Tank curve from its first round: 1, 2, 3, 4, 5, 6, 8, 10, 14...
 - **Order:** the wave is shuffled so enemy types are mixed.
-- **Spawn interval:** `60 − 3 × (d − 1)` frames, never below 10 frames.
-- **Scaling:** every 5 HUD rounds (starting at round 5) enemies gain another +50% health and +30% speed (speed capped at 3×, reached at round 35): rounds 1–4 normal, 5–9 +50% / +30%, 10–14 +100% / +60%, 15–19 +150% / +90%, 20–24 +200% / +120%, and so on. Dynamite's split-off Runners get the same boost. Set by `WaveManager.BOOST_EVERY` and `applyTierBoost`.
+- **Spawn interval:** 57 frames in round 1, 3 fewer each round, never below 10 frames.
+- **Scaling:** at round 7 and every 5 rounds after it (7, 12, 17...), enemies gain another +50% health and +30% speed (speed capped at 3×). Dynamite's split-off Runners get the same boost.
+
+**Early-game rebalance (after playtesting):** round 5 used to stack four jumps at once: Bandits 14 → 27 (the old formula changed branch there), Runners 5 → 20, the first stat boost, and Dynamite, so wave HP went from 4,050 to 9,810. Now the counts grow smoothly and the first boost waits until round 7, so the waves for rounds 4–8 have 4,050 / 5,440 / 7,330 / 13,080 / 16,785 total HP. Rounds 1–4 are unchanged.
 
 #### 1.5.3 Requirements
 
@@ -140,7 +141,7 @@ The formulas below use a **difficulty round** `d = round + 1`, so wave 1 uses th
 | F-1.5.4 | Enemies show a health bar. | Done | |
 | F-1.5.5 | Enemies are animated and face their direction of travel. | Done | Two-frame walk cycle, 4 directions. Every frame is aligned so the feet sit just below the enemy's position on the trail (the Bandit's down frame and the Runner's and Brute's up/down frames used to float 30–40 px above it). |
 | F-1.5.6 | Special enemy: **Fast** | Done | Fast enemy type |
-| F-1.5.7 | Special enemy: **Explosive** | Done | Dynamite: splits into 3 Fast enemies when killed |
+| F-1.5.7 | Special enemy: **Explosive** | Done | Dynamite: splits into 3 Fast enemies when killed, and its blast stuns towers (X-1) |
 | F-1.5.8 | Special enemy: **Camo** (only some towers can see it) | Done | Ghost: Snipers and towers within 150 px of a Sniper |
 | F-1.5.9 | Special enemy: **Regen** (heals over time) | Done | Doc: 10 health per second |
 | F-1.5.10 | Enemies with armor that reduces incoming damage (like metal balloons) | Done | Ironclad: immune to everything but Cannons (direct + splash), and −5 armor per Cannon hit, minimum 1 |
@@ -178,7 +179,7 @@ Before optimizing, a 365-enemy frame spent 51.6 ms drawing enemies: ~46 µs per 
 | ID | Requirement | Status | Notes |
 |---|---|---|---|
 | NF-2.2.1 | Buttons and menus are clearly labeled and sized for mouse and touch. | Done | The game scales to fit any window (up to 2×) with its buttons, sliders, and menus scaled to match (`src/core/layout.js`), so there is no scrolling on laptops. The game keeps its shape, so any leftover space around it is filled with the darkened desert texture (`dusty2.jpg`) and a soft shadow frames the game. Touch: tap = click, drag = place a tower; touches on the canvas don't scroll the page or double-click. Tested with simulated touch events; still worth checking on a real tablet. |
-| NF-2.2.2 | A tutorial new players can complete without outside help. | Done | Guided tutorial during round 1 (`src/game/tutorial.js`): offered on the first game; steps wait for the player (place a Cowboy → Start Wave → select the tower → buy an upgrade) with a bouncing arrow and a suggested spot. Start Wave stays hidden until a tower is placed. Skippable at any step; **Settings → Tutorial → Replay** offers it again. Plus the How to Play screen (F-1.1.8). |
+| NF-2.2.2 | A tutorial new players can complete without outside help. | Done | Guided tutorial during round 1 (`src/game/tutorial.js`): offered on the first game; steps wait for the player (place a Cowboy → Start Wave → select the tower → buy an upgrade), then a tower-slots step points at the **+1 Tower Slot** button and explains the slot limit, the Towers: n / max counter, the rising slot price, and that selling frees a slot (continues with **Next**, so it doesn't make the player spend gold) with a bouncing arrow and a suggested spot. Start Wave stays hidden until a tower is placed. Skippable at any step; **Settings → Tutorial → Replay** offers it again. Plus the How to Play screen (F-1.1.8). |
 | NF-2.2.3 | Visual feedback when towers are placed or upgrades bought. | Done | Dust puff when a tower lands, floating cost text ("-$25" on place, "-$100" on upgrade, "+$12" on sell), gold sparkle on upgrade, 3 level pips under every tower (`src/core/effects.js`), and an upgrade glow that traces each upgraded tower's own outline: red-orange on the damage path, electric blue on the rate path, brighter at each level, gently pulsing, with rising sparks at level 3. Each sprite frame's glow is pre-blurred once and cached (`Tower._sprite`, `UI.drawTowerWithAura`); live canvas blur made frames 4× slower. |
 | NF-2.2.4 | Audio feedback for placing towers and buying upgrades. | Done | Place, upgrade, and sell sounds (see X-4) |
 
@@ -195,13 +196,11 @@ Before optimizing, a 365-enemy frame spent 51.6 ms drawing enemies: ~46 µs per 
 
 | ID | Feature | Status | Notes |
 |---|---|---|---|
-| X-1 | Enemies can attack towers | Missing | |
-| X-2 | Towers have limited ammo the player must reload | Missing | |
+| X-1 | When a Dynamite enemy splits, its blast stuns every tower within its radius, freezing them so they stop firing for a short time. Dynamite is the only enemy that stuns. Stunned towers are clearly shown: they turn into a blue, see-through, flickering hologram with scanlines (like a holographic projection) until the stun ends. | Done | Only when Dynamite is killed by a tower and splits (F-1.5.7), not when it escapes. A tower is stunned if its footprint is within **80 px** of the blast, for **3 s** (180 game steps, so shorter in real time at 2× / 3×). Set by `stunRadius` / `stunFrames` in `src/enemies/dynamiteEnemy.js`. A stunned tower can't fire, turn, or cool down, but it can still be selected, upgraded, and sold; a new stun restarts the timer (it doesn't add up). The blast shows a blue shock ring out to the stun radius, a "STUNNED" popup over each tower hit, and an electric zap sound. Hologram (`Tower._hologram`): a blue recolored copy of the sprite with scanlines (made once per sprite sheet and cached), shimmering transparency with random drop-outs and sideways glitches, a bright band sweeping up through the figure, and a glowing projector pad with a cone of light underneath. The How to Play card says "Splits + stuns". |
+| X-2 | Each tower fires a visible projectile (bullet, cannonball, etc.) instead of a colored tracer beam | Done | `src/core/projectiles.js`. Shots home in on their target and deal damage **when they land**, not when fired. Cowboy: brass revolver round (12 px/step). Gatling: small, quick rounds (14). Sniper: fast round with a long streak (30). Cannon: a cannonball (7) that arcs through the air with a shadow on the ground. If the target dies first, a bullet fizzles, but a cannonball still lands and splashes (splash is now centered where the ball lands). Drawn above enemies; cleared on Restart. |
 | X-3 | Western background music | Done | Original desert-western ambience, synthesized live: twangy plucked guitar (Karplus-Strong strings) with tremolo, a canyon reverb and long echo, a low drone under each chord, and a lonesome lead line with string bends, in E minor (Em–C–Am–B7–Em–D–C–B7). In game it is the faster version (84 bpm) with rolling arpeggios, a heartbeat drum and a shaker; the lead plays every other time through. Starts with the game, stops on Game Over, restarts on Restart. Keeps playing while paused. **Menu music** on the title / Settings / How to Play screens: the same band slow and spacious (60 bpm): a strum opening each chord, a few lazy picked notes and the lead; it hands off to the gameplay music when Start is pressed. |
 | X-4 | More sound effects | Done | All synthesized in `src/core/soundFX.js` (Web Audio, no sound files): a shot per tower (revolver, Gatling, cannon, sniper), place / upgrade / sell, enemy killed, Dynamite explosion, enemy escaped, wave start bugle, wave cleared jingle, Game Over. Repeated sounds are rate-limited so rapid fire and big waves stay listenable. Audio starts on the first click (browser autoplay rules). Title screen: a continuous **wind** loop (a low rumble and a thin whistle that swell in random gusts every ~2 s) and a rising **gust** whoosh each time a tumbleweed rolls in. Because browsers block sound until the player interacts, the menu music and wind start with the first click or key press, which the title splash asks for. |
 | X-5 | Game speed control | Done | A speed button left of the Pause button cycles **1x → 2x → 3x** (`src/game/speedButton.js`). Faster speeds run the game logic 2 or 3 times per frame, so movement, spawns, and tower fire all speed up evenly. Restart returns to 1×. 5× was dropped by design. Measured: a full round-14 wave (365 enemies) with 12 towers runs at 20 ms per frame at 3× (about 50 FPS). |
-| X-6 | A shop between rounds (more revolver ammo, more cannonballs) | Missing | Depends on X-2 |
-| X-7 | Curved paths for enemies | Missing | Paths are straight segments. One diagonal section uses a fixed slope in `Enemy.move()` that only works for that angle. |
 
 ---
 
@@ -218,4 +217,4 @@ Before optimizing, a 365-enemy frame spent 51.6 ms drawing enemies: ~46 µs per 
 
 ## 5. Known Issues
 
-1. **Unused assets:** `cowboyTower.png`, `gameover.png`.
+1. **Unused assets:** `assets/screens/gameover.png`.

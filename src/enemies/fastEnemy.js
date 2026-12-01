@@ -92,7 +92,7 @@ class fastEnemy extends Enemy {
       this.updateDirection(target);
       this.move(target);
     } else {
-      infoTracker.loseHealth(10);
+      infoTracker.loseHealth(BALANCE.healthLostPerEscape);
       this.alive = false;
     }
   }

@@ -10,7 +10,7 @@ class SoundFX {
   // (Gatling, 2x speed, big waves) doesn't stack into noise
   static MIN_GAP = {
     revolver: 60, gatling: 70, cannon: 90, sniper: 90,
-    kill: 50, escape: 120, explode: 120, clink: 90,
+    kill: 50, escape: 120, explode: 120, clink: 90, stun: 120,
   };
 
   constructor() {
@@ -170,6 +170,11 @@ class SoundFX {
       case "explode":
         this._noise(t, { filter: "lowpass", freq: 900, dur: 0.7, gain: 0.8 });
         this._tone(t, { f0: 90, f1: 30, dur: 0.7, gain: 0.8 });
+        break;
+      case "stun": // electric zap as the blast knocks towers offline
+        this._tone(t, { type: "square", f0: 1400, f1: 180, dur: 0.35, gain: 0.08 });
+        this._tone(t + 0.05, { type: "sawtooth", f0: 900, f1: 120, dur: 0.3, gain: 0.05 });
+        this._noise(t, { filter: "bandpass", freq: 3200, q: 4, dur: 0.25, gain: 0.15 });
         break;
       case "clink": // bullet bouncing off Ironclad armor (two inharmonic metal tones)
         this._tone(t, { type: "triangle", f0: 2400, f1: 2100, dur: 0.09, gain: 0.12 });

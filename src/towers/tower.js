@@ -20,46 +20,26 @@ class Tower {
     this.maxLevel = 3; // Default max level. Subclasses will override.
     this.upgradePath = null; // 'damage', 'rate', or null (for pre-choice)
 
-    // tracer fields
-    this._shotTimer = 0;
-    this._shotDuration = 8;     // default beam lifetime (frames)
-    this._lastTargetRef = null;
+    // Stun (from a Dynamite blast): game steps left frozen. A stunned tower doesn't
+    // fire, turn, or cool down, and is drawn as a hologram.
+    this.stunTimer = 0;
   }
 
-  // Override for custom beam styling per subclass
-  _beamStyle() {
-    return {
-      strokeWeight: 2,
-      stroke: [255, 255, 0, 200], // yellow
-      impact: [255, 255, 0, 200],
-      impactSize: 6
-    };
-  }
-
-  // Reusable tracer (call this at the start of draw() in subclasses)
-  _drawShotTracer() {
-    if (this._shotTimer > 0) {
-      const style = this._beamStyle();
-
-      push();
-      strokeWeight(style.strokeWeight);
-      stroke(...style.stroke);
-
-      line(this.x, this.y, this._lastShotX, this._lastShotY);
-
-      // impact flash
-      fill(...style.impact);
-      noStroke();
-      circle(this._lastShotX, this._lastShotY, style.impactSize);
-
-      pop();
-
-      this._shotTimer--;
+  /** Freeze this tower for `frames` game steps. A new stun restarts the timer (it doesn't add up). */
+  stun(frames) {
+    if (this.stunTimer <= 0) {
+      effects.floatText(this.x, this.y - 10, "STUNNED", [120, 200, 255]);
     }
+    this.stunTimer = frames;
   }
 
-  // 🔹 NEW: generic damage hook — default is single-target
-  applyDamage(mainTarget, allEnemies, infoTracker) {
+  get stunned() {
+    return this.stunTimer > 0;
+  }
+
+  // Called when this tower's projectile lands (see projectiles.js). Default is single-target.
+  // (impactX, impactY) is where it landed; the Cannon uses it for splash.
+  applyDamage(mainTarget, allEnemies, infoTracker, impactX, impactY) {
     if (!mainTarget || !mainTarget.alive) return;
     if (typeof mainTarget.takeDamage === "function") {
       mainTarget.takeDamage(this.damage, infoTracker, this);
@@ -134,23 +114,19 @@ class Tower {
   }
 
   update(enemies, infoTracker) {
+    // frozen: keeps its pose and its cooldown until the stun wears off
+    if (this.stunTimer > 0) { this.stunTimer--; return; }
     if (!enemies || enemies.length === 0) return;
     if (this.cooldown > 0) { this.cooldown--; return; }
 
     const target = this._chooseTarget(enemies);
 
     if (target) {
-      // 🔹 CHANGED: use applyDamage instead of direct takeDamage
-      this.applyDamage(target, enemies, infoTracker);
+      // the projectile deals the damage when it lands (applyDamage)
+      projectiles.fire(this, target);
       sfx.play(this.shotSound);
 
       this.cooldown = Math.ceil(this.rate * 60);
-
-      // store snapshot position so tracer works even if the enemy dies
-      this._lastShotX = target.x;
-      this._lastShotY = target.y;
-      this._shotTimer = this._shotDuration;
-
       this.target = target
     } else {
       this.target = null;
@@ -158,9 +134,6 @@ class Tower {
   }
 
   draw() {
-    // draw tracer first
-    this._drawShotTracer();
-
   push();
   imageMode(CENTER);
 
@@ -256,6 +229,10 @@ class Tower {
    * ({ color: [r, g, b], alpha: 0..1 }, set by UI.drawTowerWithAura).
    */
   _sprite(sheet, x, y, w, h, sx, sy, sw, sh) {
+    if (this.stunTimer > 0) {
+      this._hologram(sheet, x, y, w, h, sx, sy, sw, sh);
+      return;
+    }
     if (this.glow) {
       // p5 treats a source width/height of 0 as the full sheet size
       const srcW = sw || sheet.width;
@@ -270,6 +247,97 @@ class Tower {
       ctx.globalAlpha = prevAlpha;
     }
     image(sheet, x, y, w, h, sx, sy, sw, sh);
+  }
+
+  // ---------- stunned hologram ----------
+  // A stunned tower is drawn as a flickering blue holographic projection of itself:
+  // a blue, see-through copy of its sprite with scanlines, a bright band sweeping up
+  // through it, and a glowing projector pad under its feet. The blue copy of each
+  // sheet is made once (pixel pass) and cached, so drawing it costs one image.
+
+  static HOLO_SCANLINE = 8;      // scanline period in sheet pixels (~2 px on screen)
+  static holoSheets = new Map(); // sheet -> canvas
+
+  static holoSheet(sheet) {
+    let holo = Tower.holoSheets.get(sheet);
+    if (holo) return holo;
+
+    holo = document.createElement("canvas");
+    holo.width = sheet.width;
+    holo.height = sheet.height;
+    const ctx = holo.getContext("2d");
+    ctx.drawImage(sheet.canvas, 0, 0, sheet.width, sheet.height);
+    const img = ctx.getImageData(0, 0, holo.width, holo.height);
+    const px = img.data;
+    const period = Tower.HOLO_SCANLINE;
+    for (let y = 0; y < holo.height; y++) {
+      const dark = y % period < period / 2;      // alternate faint and solid rows
+      for (let x = 0; x < holo.width; x++) {
+        const i = (y * holo.width + x) * 4;
+        if (px[i + 3] === 0) continue;
+        // keep the figure's shading as brightness, recolored to hologram blue
+        const lum = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+        px[i] = 70 + lum * 0.55;
+        px[i + 1] = 160 + lum * 0.37;
+        px[i + 2] = 255;
+        px[i + 3] *= dark ? 0.45 : 1;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    Tower.holoSheets.set(sheet, holo);
+    return holo;
+  }
+
+  _hologram(sheet, x, y, w, h, sx, sy, sw, sh) {
+    const holo = Tower.holoSheet(sheet);
+    const srcW = sw || sheet.width;
+    const srcH = sh || sheet.height;
+    const ctx = drawingContext;
+    const left = x - w / 2;
+    const top = y - h / 2;
+    const feet = y + h / 2 - 4;
+
+    ctx.save();
+
+    // projector pad and a faint cone of light rising from it
+    const padPulse = 0.5 + 0.2 * Math.sin(frameCount * 0.15 + this.x);
+    ctx.fillStyle = `rgba(90,190,255,${0.35 * padPulse})`;
+    ctx.beginPath();
+    ctx.ellipse(x, feet, w * 0.45, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const cone = ctx.createLinearGradient(0, feet, 0, top);
+    cone.addColorStop(0, "rgba(90,190,255,0.22)");
+    cone.addColorStop(1, "rgba(90,190,255,0)");
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.4, feet);
+    ctx.lineTo(x + w * 0.4, feet);
+    ctx.lineTo(x + w * 0.55, top);
+    ctx.lineTo(x - w * 0.55, top);
+    ctx.closePath();
+    ctx.fill();
+
+    // flicker: a gentle shimmer, with an occasional drop-out and sideways glitch
+    let alpha = 0.62 + 0.1 * Math.sin(frameCount * 0.35 + this.x * 0.1);
+    let jitter = 0;
+    if (Math.random() < 0.05) {
+      alpha *= 0.4;
+      jitter = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(holo, sx, sy, srcW, srcH, left + jitter, top, w, h);
+
+    // bright band sweeping up through the figure
+    const bandH = h * 0.18;
+    const bandY = feet - ((frameCount * 1.2 + this.x) % (h + bandH));
+    ctx.beginPath();
+    ctx.rect(left - 4, bandY, w + 8, bandH);
+    ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(holo, sx, sy, srcW, srcH, left + jitter, top, w, h);
+
+    ctx.restore();
   }
 
   isMaxLevel() {

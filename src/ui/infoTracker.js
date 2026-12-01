@@ -1,6 +1,5 @@
 // infoTracker.js
 class InfoTracker {
-  static START_GOLD = 125;
   static START_SLOTS = 5;     // towers allowed on the map at the start
   static FIRST_SLOT_FEE = 10; // price of the first extra slot; each one after costs 50% more
 
@@ -12,7 +11,7 @@ class InfoTracker {
     this.maxHealth = startHealth;
     this.startRound = startRound;   // remember the initial starting round (e.g., 1)
     this.health = startHealth;
-    this.currency = InfoTracker.START_GOLD;
+    this.currency = BALANCE.startGold;
     this.round = startRound;
     this.isGameOver = false;
     this.towerSlots = InfoTracker.START_SLOTS;
@@ -25,7 +24,7 @@ class InfoTracker {
    */
   reset() {
     this.health = this.maxHealth;
-    this.currency = InfoTracker.START_GOLD;
+    this.currency = BALANCE.startGold;
     this.round = this.startRound;   // 🔧 was 0 before; this caused weird behavior with WaveManager
     this.isGameOver = false;
     this.towerSlots = InfoTracker.START_SLOTS;
@@ -89,10 +88,10 @@ class InfoTracker {
     this.round += 1;
   }
 
-  // Payout once every enemy of a wave has been killed or has escaped: $20 + $3 per round
+  // Payout once every enemy of a wave has been killed or has escaped (see BALANCE)
   waveCleared(round) {
     if (this.isGameOver) return;
-    this.addCurrency(20 + 3 * (round || 1));
+    this.addCurrency(BALANCE.waveClearBase + BALANCE.waveClearPerRound * (round || 1));
     sfx.play('waveCleared');
   }
 

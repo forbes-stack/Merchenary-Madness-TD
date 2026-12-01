@@ -35,7 +35,7 @@ let sources = ['src/enemies/enemy.js','src/enemies/basicEnemy.js', 'src/enemies/
                 'src/towers/tower.js','src/towers/gatlingTower.js', 'src/towers/cannonTower.js', 'src/towers/sniperTower.js',
                 'src/game/path.js', 'src/game/towerDragger.js','src/game/upgradeManager.js',
                 'src/ui/ui.js', 'src/ui/infoTracker.js',
-                'src/game/waveGenerator.js', 'src/game/speedButton.js', 'src/core/effects.js', 'src/game/tutorial.js',
+                'src/game/waveGenerator.js', 'src/game/speedButton.js', 'src/core/effects.js', 'src/core/projectiles.js', 'src/game/tutorial.js',
                 'src/game/map.js'
 
               ]

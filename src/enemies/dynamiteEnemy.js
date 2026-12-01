@@ -1,8 +1,11 @@
-// Explosive: when killed it bursts into 3 fast enemies (Runners)
+// Explosive: when killed it bursts into 3 fast enemies (Runners), and the blast
+// stuns every tower within stunRadius for stunFrames game steps (see stunTowersInBlast)
 class dynamiteEnemy extends GridEnemy {
   constructor(path) {
     super(path, 1.2, 150, 6, dynamiteEnemyImg);
     this.splitCount = 3;
+    this.stunRadius = 80;  // px from the blast to a tower's footprint
+    this.stunFrames = 180; // 3 s at 1x speed
   }
 
   /**

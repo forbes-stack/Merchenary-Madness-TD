@@ -513,6 +513,7 @@ class UI {
       if (!t) continue; // Safety Check
       t.update(allEnemies, info);
     }
+    projectiles.update(allEnemies, info);
   }
 
   /**
