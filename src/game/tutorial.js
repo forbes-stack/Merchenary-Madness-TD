@@ -1,10 +1,10 @@
 // tutorial.js
 // Guided first game, run during round 1. Each step waits for the player to do the thing:
-// place a tower → start the wave → select the tower → buy an upgrade.
+// place a tower → start the wave → select the tower → buy an upgrade → learn about tower slots.
 // Offered once (until finished or skipped); Settings → "Replay Tutorial" offers it again.
 
 class Tutorial {
-  static STEPS = ["place", "start", "select", "upgrade"];
+  static STEPS = ["place", "start", "select", "upgrade", "slots"];
 
   constructor() {
     this.step = gameSettings.tutorialDone ? null : "offer";
@@ -36,7 +36,8 @@ class Tutorial {
     if (this.step === "place" && ui.placedTowers.length > 0) this.step = "start";
     else if (this.step === "start" && info.round >= 1) this.step = "select";
     else if (this.step === "select" && ui.selectedTower) this.step = "upgrade";
-    else if (this.step === "upgrade" && ui.placedTowers.some(t => t.level > 0)) this.step = "done";
+    else if (this.step === "upgrade" && ui.placedTowers.some(t => t.level > 0)) this.step = "slots";
+    // "slots" only explains, so it moves on with its Next button (see draw)
   }
 
   /** Returns true if the click hit a tutorial button. */
@@ -82,6 +83,11 @@ class Tutorial {
         ui.upgradeButtons.find(btn => btn.type === "damage" || btn.type === "rate");
       if (b) this.drawArrow(b.x - 4, b.y + b.h / 2, "right");
       else if (ui.placedTowers[0]) this.drawArrow(ui.placedTowers[0].x, ui.placedTowers[0].y - 30, "down");
+    } else if (this.step === "slots") {
+      message = `Each tower takes a slot: you start with ${InfoTracker.START_SLOTS} (Towers: n / max, bottom right). ` +
+        `Need more? Buy +1 Tower Slot here: $${info.nextSlotFee()}, then 50% more each time. Selling a tower frees its slot.`;
+      const b = ui.buySlotButton;
+      this.drawArrow(b.x, b.y - b.h / 2 - 4, "down");
     } else if (this.step === "done") {
       title = "Tutorial complete";
       message = "You're ready! Hold the town as long as you can. See How to Play on the title screen for every tower and outlaw.";
@@ -113,6 +119,8 @@ class Tutorial {
     if (this.step === "offer") {
       this.drawButton(px + pw - 250, py + ph - 38, 110, 30, "Show me", () => { this.step = "place"; });
       this.drawButton(px + pw - 128, py + ph - 38, 110, 30, "Skip", () => this.finish());
+    } else if (this.step === "slots") {
+      this.drawButton(px + pw - 128, py + ph - 38, 110, 30, "Next", () => { this.step = "done"; });
     } else if (this.step === "done") {
       this.drawButton(px + pw - 128, py + ph - 38, 110, 30, "Got it!", () => this.finish());
     } else {

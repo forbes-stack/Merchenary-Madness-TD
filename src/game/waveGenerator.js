@@ -1,18 +1,41 @@
-class WaveManager {
-  // Brutes per wave relative to the Tank curve
-  static BRUTE_MULTIPLIER = 1.5;
+// ============================================================================
+// BALANCE: every number worth tweaking between playtests, in one place.
+// All rounds are the round shown on the HUD (the first wave is Round 1).
+// ============================================================================
+const BALANCE = {
+  // --- Player ---
+  startGold: 150,
+  startHealth: 100,
+  healthLostPerEscape: 10,   // every enemy type that reaches the end of the trail
+  waveClearBase: 25,         // round-clear bonus = base + perRound x round ($30, $35, $40...)
+  waveClearPerRound: 5,
 
-  // Enemies get a stat boost (see applyTierBoost) every this many HUD rounds
-  static BOOST_EVERY = 5;
+  // --- Wave size ---
+  // Bandits and Runners: `start` enemies in `firstRound`, then each later round adds
+  // the `growth` of the first [untilRound, perRound] entry that round falls in.
+  bandit: { firstRound: 1, start: 5, growth: [[4, 3], [8, 5], [Infinity, 10]] }, // 5, 8, 11, 14 | 19, 24, 29, 34 | 44, 54...
+  runner: { firstRound: 4, start: 5, growth: [[8, 5], [Infinity, 15]] },         // 5 | 10, 15, 20, 25 | 40, 55...
 
-  // Special enemies and the HUD round each first appears in (weakest first)
-  static SPECIAL_UNLOCKS = [
+  // Brutes and the special outlaws grow on the Tank curve once they show up:
+  // 1, 2, 3, 4, 5, 6, 8, 10, 14... (k = rounds since first appearance, see tankCurve)
+  brute: { firstRound: 2, multiplier: 1.5 },  // Brutes get 1.5x that curve, rounded up: 2, 3, 5, 6, 8...
+  specials: [                                 // [enemy class, first round]
     ['dynamiteEnemy', 5],
     ['ghostEnemy', 8],
     ['docEnemy', 11],
     ['ironcladEnemy', 14],
-  ];
+  ],
 
+  // --- Spawn pace ---
+  spawn: { firstInterval: 57, fasterPerRound: 3, minInterval: 10 }, // frames between spawns (60 = 1 s)
+
+  // --- Stat boosts ---
+  // From `firstRound`, and again every `every` rounds after it, enemies gain another
+  // +health / +speed (fractions of their base stats). Speed never goes past maxSpeed x base.
+  boost: { firstRound: 7, every: 5, health: 0.5, speed: 0.3, maxSpeed: 3 }, // rounds 7, 12, 17...
+};
+
+class WaveManager {
   // Enemy type string (used in spawn queues) -> class.
   // A function so it reads the classes when called, after every enemy script has loaded.
   static ENEMY_CLASSES() {
@@ -34,20 +57,11 @@ class WaveManager {
     this.spawnQueue = []; // Enemies waiting to spawn this wave
     this.spawning = false;
     this.spawnTimer = 0; // Frames between spawns
-    this.initialSpawnInterval = 60; // Start at 1 second (60 frames)
-    this.spawnInterval = this.initialSpawnInterval; // Current interval, will decrease
+    this.spawnInterval = BALANCE.spawn.firstInterval; // frames between spawns, set per wave
   }
 
   /**
-   * Difficulty used for a round's wave recipe and stat boosts.
-   * Wave 1 uses the Round 2 recipe so the game keeps its original balance.
-   */
-  difficultyRound(round) {
-    return round + 1;
-  }
-
-  /**
-   * The Tank's growth curve, by how many rounds an enemy type has been unlocked
+   * The Tank's growth curve, by how many rounds an enemy type has been around
    * (k = 1 in its first round): 1, 2, 3, then 3 + 1.5^(k-3) → 4, 5, 6, 8, 10, 14...
    */
   tankCurve(k) {
@@ -56,74 +70,59 @@ class WaveManager {
     return 3 + Math.floor(Math.pow(1.5, k - 3));
   }
 
+  /** Count for a BALANCE.bandit / BALANCE.runner style entry in `round`. */
+  growthCount(spec, round) {
+    if (round < spec.firstRound) return 0;
+    let count = spec.start;
+    for (let r = spec.firstRound + 1; r <= round; r++) {
+      count += spec.growth.find(([untilRound]) => r <= untilRound)[1];
+    }
+    return count;
+  }
+
+  /** How many stat boosts enemies get in `round` (0 before BALANCE.boost.firstRound). */
+  boostTier(round) {
+    const b = BALANCE.boost;
+    return round < b.firstRound ? 0 : 1 + Math.floor((round - b.firstRound) / b.every);
+  }
+
+  /** Frames between spawns in `round`. */
+  spawnIntervalFor(round) {
+    const s = BALANCE.spawn;
+    return Math.max(s.minInterval, s.firstInterval - s.fasterPerRound * (round - 1));
+  }
+
+  /** How many of each enemy type a round's wave has: { basicEnemy: 5, ... } */
+  waveCounts(round) {
+    const counts = {
+      basicEnemy: this.growthCount(BALANCE.bandit, round),
+      tankEnemy: Math.ceil(this.tankCurve(round - BALANCE.brute.firstRound + 1) * BALANCE.brute.multiplier),
+      fastEnemy: this.growthCount(BALANCE.runner, round),
+    };
+    for (const [type, firstRound] of BALANCE.specials) {
+      counts[type] = this.tankCurve(round - firstRound + 1);
+    }
+    return counts;
+  }
+
   /**
-   * Generates a new wave based on the round number.
-   * @param {number} roundNumber - Difficulty round (see difficultyRound)
-   * @param {number} hudRound - Round shown on the HUD (special enemy unlocks use this)
+   * Generates a new wave (a shuffled spawn queue) for a HUD round.
    */
-  generateWave(roundNumber, hudRound) {
+  generateWave(round) {
+    this.spawnInterval = this.spawnIntervalFor(round);
+
     let waveEnemies = [];
-
-    // --- 1. Adjust Spawn Interval (Difficulty Scaling) ---
-    // Decrease the interval (faster spawn) as the round number increases.
-    // Decrease by 3 per round, capping at a minimum of 10 frames (0.16 seconds).
-    let reduction = Math.min((roundNumber - 1) * 3, this.initialSpawnInterval - 10);
-    this.spawnInterval = this.initialSpawnInterval - reduction;
-    this.spawnInterval = Math.max(this.spawnInterval, 10); // Don't go below 10 frames (0.16s)
-
-    console.log(`Round ${roundNumber}: Spawn Interval set to ${this.spawnInterval} frames.`);
-
-    // --- 2. Enemy Count Scaling ---
-
-    // Tank enemies (Brutes): Start spawning at round 3 (HUD round 2), at 1.5x the Tank curve.
-    const baseTanks = roundNumber >= 3 ? this.tankCurve(roundNumber - 2) : 0;
-    const tankCount = Math.ceil(baseTanks * WaveManager.BRUTE_MULTIPLIER);
-
-    // Basic enemies: Always spawn, moderate growth.
-    let basicCount;
-    if (roundNumber <= 5) {
-      basicCount = 2 + ((roundNumber - 1) * 3);
-    } else {
-      basicCount = 17 + ((roundNumber - 5) * 10);
-    }
-    for (let i = 0; i < basicCount; i++) {
-      waveEnemies.push('basicEnemy');
+    for (const [type, count] of Object.entries(this.waveCounts(round))) {
+      for (let i = 0; i < count; i++) waveEnemies.push(type);
     }
 
-    for (let i = 0; i < tankCount; i++) {
-      waveEnemies.push('tankEnemy');
-    }
-
-    // Fast enemies: Start spawning at round 5.
-    if (roundNumber >= 5) {
-      let fastCount;
-      if (roundNumber == 5) {
-        fastCount = 5;
-      } else {
-        fastCount = 5 + ((roundNumber - 5) * 15);
-      }
-      for (let i = 0; i < fastCount; i++) {
-        waveEnemies.push('fastEnemy');
-      }
-    }
-
-    // Special enemies: one new type every 3 HUD rounds from round 5, weakest first,
-    // each growing on the Tank's curve once unlocked.
-    for (const [type, unlockRound] of WaveManager.SPECIAL_UNLOCKS) {
-      const count = this.tankCurve(hudRound - unlockRound + 1);
-      for (let i = 0; i < count; i++) {
-        waveEnemies.push(type);
-      }
-    }
-
-    // --- 3. Shuffle the Wave (Mix types together) ---
-    // Fisher-Yates Shuffle to prevent enemies from spawning in blocks (e.g. all Tanks then all Basics)
+    // Fisher-Yates shuffle so enemy types are mixed instead of arriving in blocks
     for (let i = waveEnemies.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [waveEnemies[i], waveEnemies[j]] = [waveEnemies[j], waveEnemies[i]];
+      const j = Math.floor(Math.random() * (i + 1));
+      [waveEnemies[i], waveEnemies[j]] = [waveEnemies[j], waveEnemies[i]];
     }
 
-    console.log(`Round ${roundNumber}: Spawning ${waveEnemies.length} enemies.`);
+    console.log(`Round ${round}: ${waveEnemies.length} enemies, one every ${this.spawnInterval} frames.`);
 
     // reverse the array so we can efficiently .pop() from the end
     return waveEnemies.reverse();
@@ -136,15 +135,14 @@ class WaveManager {
   startWave(infoTracker) {
     if (this.spawning || this.spawnQueue.length > 0) return;
 
-    let round = this.difficultyRound(infoTracker.round);
-    this.spawnQueue = this.generateWave(round, infoTracker.round);
+    this.spawnQueue = this.generateWave(infoTracker.round);
 
     // Waves can overlap (Start Wave is allowed early), so each wave counts its own
     // enemies not yet killed or escaped; every enemy keeps a reference to its wave.
-    // Tier (stat boosts) by HUD round: 0 for rounds 1-4, 1 for 5-9, 2 for 10-14, etc.
+    // Tier = how many stat boosts this wave's enemies get (see BALANCE.boost)
     this.currentWave = {
       remaining: this.spawnQueue.length,
-      tier: Math.floor(infoTracker.round / WaveManager.BOOST_EVERY),
+      tier: this.boostTier(infoTracker.round),
       round: infoTracker.round, // HUD round, for the wave-clear bonus
     };
 
@@ -175,6 +173,7 @@ class WaveManager {
         // The children join the same wave, so its payout waits for them too.
         if (enemy.killed && typeof enemy.splitOnDeath === "function") {
           sfx.play('explode');
+          if (typeof stunTowersInBlast === "function") stunTowersInBlast(enemy);
           for (let child of enemy.splitOnDeath()) {
             this.applyTierBoost(child, enemy.wave ? enemy.wave.tier : 0);
             child.wave = enemy.wave;
@@ -220,18 +219,19 @@ class WaveManager {
   }
 
   /**
-   * Stat boosts every BOOST_EVERY rounds (5, 10, 15, ...).
-   * Health: +50% per tier. Speed: +30% per tier (capped at 3x so they don't fly off the map).
+   * Stat boosts (BALANCE.boost): each tier adds +health and +speed, speed capped at
+   * maxSpeed x base so enemies don't fly off the map.
    */
   applyTierBoost(enemy, tier) {
     if (!tier || tier <= 0) return;
 
-    const hpMultiplier = 1 + (tier * 0.50);
-    const spdMultiplier = 1 + (tier * 0.30);
+    const b = BALANCE.boost;
+    const hpMultiplier = 1 + tier * b.health;
+    const spdMultiplier = Math.min(1 + tier * b.speed, b.maxSpeed);
 
     enemy.maxHealth = Math.floor(enemy.maxHealth * hpMultiplier);
     enemy.health = enemy.maxHealth; // Reset current health to new max
-    enemy.speed = Math.min(enemy.speed * spdMultiplier, enemy.speed * 3);
+    enemy.speed = enemy.speed * spdMultiplier;
   }
 
   /**

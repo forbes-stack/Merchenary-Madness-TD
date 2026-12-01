@@ -1,24 +1,13 @@
 class SniperTower extends Tower {
   constructor(x, y) {
     super(x, y, 60, 75, 3, "sniper");
-    this._shotDuration = 20;
     this.maxLevel = 3;
     this.shotSound = 'sniper';
     this.radius = 16; // footprint: placement spacing + click area
   }
 
-  // Green, thin beam
-  _beamStyle() {
-    return {
-      strokeWeight: 1.5,
-      stroke: [200, 0, 0, 220],
-      impact: [255, 0, 0, 200],
-      impactSize: 10
-    };
-  }
 
   draw() {
-    this._drawShotTracer();
 
     push();
     imageMode(CENTER);

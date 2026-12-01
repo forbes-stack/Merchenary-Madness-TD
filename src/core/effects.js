@@ -39,17 +39,51 @@ class Effects {
     }
   }
 
+  /** Small flash where a bullet lands. */
+  hit(x, y, col) {
+    this.items.push({ kind: "flash", x, y, col, size: 4, grow: 0.8, life: 6, maxLife: 6 });
+  }
+
+  /** Cannonball landing: a fireball plus a faint ring showing the splash reach. */
+  explosion(x, y, splashRadius) {
+    this.items.push({ kind: "flash", x, y, col: [255, 150, 40], size: 12, grow: 2.2, life: 14, maxLife: 14 });
+    if (splashRadius > 0) {
+      this.items.push({ kind: "ring", x, y, col: [255, 170, 80], r: splashRadius * 0.4,
+                        rMax: splashRadius, life: 14, maxLife: 14 });
+    }
+    for (let i = 0; i < 6; i++) {
+      const angle = random(TWO_PI);
+      const speed = random(0.4, 1.2);
+      this.items.push({
+        kind: "smoke", x, y,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.5 - 0.3,
+        size: random(8, 14), life: 28, maxLife: 28,
+      });
+    }
+  }
+
+  /** Dynamite's blast wave: a blue ring that sweeps out to the stun radius. */
+  stunBlast(x, y, radius) {
+    this.items.push({ kind: "ring", x, y, col: [110, 200, 255], r: 10, rMax: radius,
+                      weight: 3, life: 24, maxLife: 24 });
+    this.items.push({ kind: "flash", x, y, col: [255, 170, 60], size: 16, grow: 2.5, life: 12, maxLife: 12 });
+  }
+
   update() {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const e = this.items[i];
       if (e.kind === "text") {
         e.y -= 0.6;
+      } else if (e.kind === "flash") {
+        e.size += e.grow;
+      } else if (e.kind === "ring") {
+        e.r += (e.rMax - e.r) * 0.25;
       } else {
         e.x += e.vx;
         e.y += e.vy;
         e.vx *= 0.92;
         e.vy *= 0.92;
-        if (e.kind === "dust") e.size += 0.3;
+        if (e.kind === "dust" || e.kind === "smoke") e.size += 0.3;
       }
       e.life--;
       if (e.life <= 0) this.items.splice(i, 1);
@@ -64,6 +98,21 @@ class Effects {
         noStroke();
         fill(196, 160, 110, a * 0.7);
         circle(e.x, e.y, e.size);
+      } else if (e.kind === "smoke") {
+        noStroke();
+        fill(70, 60, 55, a * 0.5);
+        circle(e.x, e.y, e.size);
+      } else if (e.kind === "flash") {
+        noStroke();
+        fill(...e.col, a * 0.8);
+        circle(e.x, e.y, e.size);
+        fill(255, 255, 220, a * 0.8);
+        circle(e.x, e.y, e.size * 0.45);
+      } else if (e.kind === "ring") {
+        noFill();
+        stroke(...e.col, a * 0.7);
+        strokeWeight(e.weight || 2);
+        circle(e.x, e.y, e.r * 2);
       } else if (e.kind === "spark") {
         stroke(255, 215, 0, a);
         strokeWeight(2);

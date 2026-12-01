@@ -39,7 +39,7 @@ const HOW_TO_OUTLAWS = [
   ['basic', 8, 184, 100, 156, 'Bandit', 'Basic'],
   ['tank', 256, 12, 76, 140, 'Brute', 'Tough'],
   ['fast', 216, 172, 72, 148, 'Runner', 'Fast'],
-  ['dynamite', 10, 0, 100, 190, 'Dynamite', 'Splits in 3'],
+  ['dynamite', 10, 0, 100, 190, 'Dynamite', 'Splits + stuns'],
   ['ghost', 10, 0, 100, 190, 'Ghost', 'Camo'],
   ['doc', 10, 0, 100, 190, 'Doc', 'Heals'],
   ['ironclad', 10, 0, 100, 190, 'Ironclad', 'Cannons only'],

@@ -53,7 +53,7 @@ if(!this.alive) return;
       this.move(target);
 
     } else{
-      infoTracker.loseHealth(10); // user loses 10 health
+      infoTracker.loseHealth(BALANCE.healthLostPerEscape); // see BALANCE
       this.alive = false;
     }
   }

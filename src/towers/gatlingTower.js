@@ -2,24 +2,13 @@ class GatlingGunTower extends Tower {
   constructor(x, y) {
     // Pass 'gatling' as the towerType
     super(x, y, 100, 7, 0.1, 'gatling'); // <--- Updated super call
-    this._shotDuration = 5;   // shorter beam so it doesn't look like a solid line
     this.maxLevel = 3; // Max level for Gatling is 3
     this.shotSound = 'gatling';
     this.radius = 20; // footprint: placement spacing + click area
   }
 
-  // Green, thin beam
-  _beamStyle() {
-    return {
-      strokeWeight: 1.5,
-      stroke: [0, 200, 0, 220],
-      impact: [0, 255, 0, 200],
-      impactSize: 5
-    };
-  }
 
   draw() {
-    this._drawShotTracer();
 
     push();
     imageMode(CENTER);

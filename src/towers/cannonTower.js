@@ -2,70 +2,45 @@ class CannonTower extends Tower {
   constructor(x, y) {
     // Pass 'cannon' as the towerType
     super(x, y, 120, 30, 1.5, 'cannon'); // range, damage, rate, type
-    this._shotDuration = 12;   // lingers longer to emphasize the big hit
     this.maxLevel = 4;         // Max level for Cannon is 4
     this.shotSound = 'cannon';
     this.radius = 24;          // biggest footprint
 
-    // Splash properties
-    this.splashRadius = 90;    // visual + damage radius
-    this._splashDuration = 12; // how many frames the AoE circle is visible
-    this._splashTimer = 0;
-    this._splashX = 0;
-    this._splashY = 0;
+    this.splashRadius = 90;    // splash damage radius around where the ball lands
   }
 
-  // Splash damage: full to mainTarget, half to nearby enemies
-  applyDamage(mainTarget, allEnemies, infoTracker) {
-    if (!mainTarget || !mainTarget.alive) return;
-
-    // Fallback: if enemies array is missing, just do single-target
-    if (!allEnemies || !Array.isArray(allEnemies)) {
-      if (typeof mainTarget.takeDamage === "function") {
-        mainTarget.takeDamage(this.damage, infoTracker, this);
-      }
-      return;
+  /**
+   * The cannonball has landed at (impactX, impactY): full damage to mainTarget (if it
+   * is still alive), and splash (half damage minus 5) to other enemies near the landing
+   * spot. The ball still explodes and splashes if its target died on the way.
+   */
+  applyDamage(mainTarget, allEnemies, infoTracker, impactX, impactY) {
+    const hasTarget = mainTarget && mainTarget.alive;
+    if (impactX === undefined) {
+      if (!hasTarget) return;
+      impactX = mainTarget.x;
+      impactY = mainTarget.y;
     }
 
     // --- Full damage to main target ---
-    if (typeof mainTarget.takeDamage === "function") {
-      mainTarget.takeDamage(this.damage, infoTracker, this);
-    }
+    if (hasTarget) mainTarget.takeDamage(this.damage, infoTracker, this);
+    if (!allEnemies || !Array.isArray(allEnemies)) return;
 
     // --- Splash to nearby enemies (half damage minus 5) ---
-    const splashDamage = Math.max(0, Math.floor(this.damage / 2) - 5); // half damage, minus 5
+    const splashDamage = Math.max(0, Math.floor(this.damage / 2) - 5);
 
     for (let enemy of allEnemies) {
       if (!enemy || !enemy.alive) continue;
       if (enemy === mainTarget) continue;
       if (enemy.camo) continue; // camo (Ghost) slips through the blast; only a direct hit can touch it
 
-      // Distance from impact
-      const d = dist(mainTarget.x, mainTarget.y, enemy.x, enemy.y);
-      if (d <= this.splashRadius) {
-        if (typeof enemy.takeDamage === "function") {
-          enemy.takeDamage(splashDamage, infoTracker, this);
-        }
+      if (dist(impactX, impactY, enemy.x, enemy.y) <= this.splashRadius) {
+        enemy.takeDamage(splashDamage, infoTracker, this);
       }
     }
-
-    // Store splash position for visual AoE circle
-    this._splashX = mainTarget.x;
-    this._splashY = mainTarget.y;
-    this._splashTimer = this._splashDuration;
   }
 
-  // Blue, heavier beam
-  _beamStyle() {
-    return {
-      strokeWeight: 3,
-      stroke: [50, 140, 255, 220],
-      impact: [50, 140, 255, 220],
-      impactSize: 7
-    };
-  }
 draw() {
-  this._drawShotTracer();
 
   push();
   imageMode(CENTER);

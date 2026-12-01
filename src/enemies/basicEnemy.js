@@ -91,7 +91,7 @@ class basicEnemy extends Enemy {
       this.updateDirection(target); // update direction & frame
       this.move(target);
     } else {
-      infoTracker.loseHealth(10);
+      infoTracker.loseHealth(BALANCE.healthLostPerEscape);
       this.alive = false;
     }
   }
